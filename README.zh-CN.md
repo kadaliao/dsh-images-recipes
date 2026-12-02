@@ -36,6 +36,12 @@ issue 会一直开着，作为这个玩法的主页：**给它点 👍 就是投
 fork 这个仓库，也可以只放一个文件（格式见[英文说明](README.md#run-your-own-source)）。格式由
 [`scripts/recipe-format.mjs`](scripts/recipe-format.mjs) 校验，它是插件 `lib/recipes.mjs` 的副本。
 
+索引不必只用内置的九个类别（Images 0.10.0 起）：玩法的 `category` 写成别的小写 slug（字母、数字、短横线，
+最长 32 个字符，如 `portrait`、`fine-art`）就会原样保留，「玩法」页会在内置类别后面多出它的标签。从
+Images 0.11.0 起，索引还可以在 `recipes` 旁边加一个 `categories`，给这些类别起中英文名（`label`）、定没有
+封面时的配色（`tint`，三个 `#rrggbb` 颜色）和排列顺序；内置九类不能改。写法和细则见
+[英文说明](README.md#categories-of-your-own)。这个仓库自己的玩法只用内置的九个类别。
+
 ## 部署一份副本
 
 建好仓库后：创建 `recipe`、`needs-fix`、`published` 三个标签；在 **Settings → Actions → General** 里给工作流

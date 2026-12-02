@@ -16,7 +16,9 @@
 import { crc32, deflateRawSync, inflateRawSync, inflateSync } from 'node:zlib';
 
 export const RECIPE_FORMAT = 1;
+/** The built-in categories. A recipe may name another: a source's own, as a short lowercase slug. */
 export const CATEGORIES = ['photo', 'handdrawn', 'editorial', 'infographic', '3d', 'sticker', 'illustration', 'product', 'comic'];
+const CATEGORY_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /** What a recipe code starts with; the version is part of it. */
 export const CODE_PREFIX = 'dshimg1.';
 /** The PNG text chunk a picture's recipe travels in. */
@@ -100,6 +102,33 @@ function coverRef(v) {
   return '';
 }
 
+/** How many categories of its own one index may declare. */
+const MAX_DECLARED = 32;
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+/**
+ * The categories an index declares for its own recipes, checked:
+ * `[{key, label: {zh, en}, tint: [from, to, ink]}]`, in the order given. A key is a
+ * category slug that is not one of the built-in ones (those keep their names and
+ * tints); the label and the tint (three `#rrggbb` colors: the placeholder cover's
+ * gradient and the ink on it) are each optional, and a broken one is left out.
+ * @param {unknown} raw
+ * @returns {{key: string, label?: {zh?: string, en?: string}, tint?: string[]}[]}
+ */
+export function normalizeCategories(raw) {
+  const out = [];
+  for (const c of Array.isArray(raw) ? raw : []) {
+    if (out.length >= MAX_DECLARED) break;
+    if (!c || typeof c !== 'object') continue;
+    const key = str(c.key, 40).toLowerCase();
+    if (!CATEGORY_RE.test(key) || CATEGORIES.includes(key) || out.some((o) => o.key === key)) continue;
+    const label = localized(c.label, LIMITS.tag);
+    const tint = Array.isArray(c.tint) && c.tint.length === 3 && c.tint.every((x) => typeof x === 'string' && HEX_RE.test(x)) ? c.tint.map((x) => x.toLowerCase()) : undefined;
+    out.push({ key, ...(label.zh || label.en ? { label } : {}), ...(tint ? { tint } : {}) });
+  }
+  return out;
+}
+
 /**
  * Check one recipe and bring it to the stored shape. Throws an Error whose
  * message says what is wrong. Unknown fields are dropped.
@@ -141,7 +170,10 @@ export function normalizeRecipe(raw) {
   if (params.frames && Number.isFinite(Number(p.frameMs))) params.frameMs = Math.min(1000, Math.max(40, Math.round(Number(p.frameMs))));
   if (QUALITIES.includes(str(p.quality, 8))) params.quality = str(p.quality, 8);
 
-  const category = CATEGORIES.includes(str(raw.category, 16)) ? str(raw.category, 16) : params.frames ? 'sticker' : inputs.length > 0 ? 'photo' : 'illustration';
+  // A category that is not one of the built-in ones is kept as the source wrote it, so a
+  // library can sort its recipes more finely; only something that is no slug is replaced.
+  const given = str(raw.category, 40).toLowerCase();
+  const category = CATEGORY_RE.test(given) ? given : params.frames ? 'sticker' : inputs.length > 0 ? 'photo' : 'illustration';
   const tags = [...new Set((Array.isArray(raw.tags) ? raw.tags : []).map((t) => str(t, LIMITS.tag).toLowerCase()).filter(Boolean))].slice(0, LIMITS.tags);
 
   const out = { id, title, summary: localized(raw.summary, LIMITS.summary), category, tags, inputs, slots, prompt, params };

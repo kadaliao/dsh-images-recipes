@@ -65,11 +65,46 @@ Sources**. A team can fork this repository, or serve one file:
 ```
 
 `category` is one of `photo`, `handdrawn`, `editorial`, `infographic`, `3d`, `sticker`,
-`illustration`, `product`, `comic`. `inputs` lists the pictures the user must attach, in order.
+`illustration`, `product`, `comic`, or a category of your own (see below). `inputs` lists the pictures the user must attach, in order.
 `params` takes `size` (`1024x1024`, `1536x1024`, `1024x1536`, `auto`), `quality`, and `frames`
 (4, 6, 9, 16) with `frameMs` for an animated GIF. A relative `cover` is resolved against the
 index's own URL. The format is checked by [`scripts/recipe-format.mjs`](scripts/recipe-format.mjs),
 a copy of the plugin's `lib/recipes.mjs`.
+
+### Categories of your own
+
+An index is not held to the nine built-in categories (Images 0.10.0 and later). A recipe whose
+`category` is another lowercase slug (letters, digits and hyphens, up to 32 characters, such as
+`portrait` or `fine-art`) keeps it, and the Recipes tab shows a chip for it after the built-in ones.
+Anything that is not such a slug is filed as before: `sticker` for a GIF, `photo` for a recipe that
+takes input pictures, else `illustration`.
+
+From Images 0.11.0 the index can say what those categories are called, in a `categories` block
+beside `recipes`:
+
+```json
+{
+  "format": 1,
+  "categories": [
+    { "key": "portrait", "label": { "zh": "人像摄影", "en": "Portrait" }, "tint": ["#ffb88c", "#de6262", "#ffffff"] },
+    { "key": "fine-art", "label": { "zh": "艺术绘画", "en": "Fine art" } }
+  ],
+  "recipes": []
+}
+```
+
+- `key` is the slug the recipes use. The built-in nine cannot be declared: they keep their names and
+  tints.
+- `label` is the chip's name, in `zh`, `en` or both (up to 24 characters each). Without it the slug
+  is shown as words (`fine-art` as "Fine art").
+- `tint` is three `#rrggbb` colors for the cover of a recipe that has no picture: the gradient's two
+  ends and the ink of the title on it. Without it, or when one of the three is not such a color, the
+  category takes one of the built-in tints.
+- The chips of declared categories are in the order of the block, before any the index uses without
+  declaring. At most 32 are read.
+- When two of a user's sources declare the same key, the source earlier in their list names it.
+
+This repository's own recipes use the nine built-in categories.
 
 ## Setting up a copy
 
